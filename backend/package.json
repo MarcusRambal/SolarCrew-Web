@@ -4,13 +4,45 @@
   "private": true,
   "packageManager": "pnpm@12.21.0",
   "scripts": {
-    "build": "pnpm db:generate && nest build",
-    "dev": "pnpm db:generate && nest start --watch",
+    "build": "pnpm db:generate:local && nest build",
+    "build:staging": "pnpm db:generate:staging && nest build",
+    "build:prod": "pnpm db:generate:prod && nest build",
+
+    "dev": "pnpm dev:local",
+    "dev:local": "DOTENV_CONFIG_PATH=.env.local pnpm db:generate && DOTENV_CONFIG_PATH=.env.local nest start --watch",
+
     "start": "node dist/main.js",
-    "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev",
-    "db:deploy": "prisma migrate deploy",
-    "db:studio": "prisma studio"
+    "start:local": "DOTENV_CONFIG_PATH=.env.local node dist/main.js",
+    "start:staging": "DOTENV_CONFIG_PATH=.env.staging node dist/main.js",
+    "start:prod": "DOTENV_CONFIG_PATH=.env.production node dist/main.js",
+
+    "db:generate": "pnpm db:generate:local",
+    "db:generate:local": "DOTENV_CONFIG_PATH=.env.local prisma generate",
+    "db:generate:staging": "DOTENV_CONFIG_PATH=.env.staging prisma generate",
+    "db:generate:prod": "DOTENV_CONFIG_PATH=.env.production prisma generate",
+
+    "db:migrate": "pnpm db:migrate:local",
+    "db:migrate:local": "DOTENV_CONFIG_PATH=.env.local prisma migrate dev",
+    "db:migrate:staging": "DOTENV_CONFIG_PATH=.env.staging prisma migrate deploy",
+    "db:migrate:prod": "DOTENV_CONFIG_PATH=.env.production prisma migrate deploy",
+
+    "db:deploy": "pnpm db:deploy:local",
+    "db:deploy:local": "DOTENV_CONFIG_PATH=.env.local prisma migrate deploy",
+    "db:deploy:staging": "DOTENV_CONFIG_PATH=.env.staging prisma migrate deploy",
+    "db:deploy:prod": "DOTENV_CONFIG_PATH=.env.production prisma migrate deploy",
+
+    "db:status": "pnpm db:status:local",
+    "db:status:local": "DOTENV_CONFIG_PATH=.env.local prisma migrate status",
+    "db:status:staging": "DOTENV_CONFIG_PATH=.env.staging prisma migrate status",
+    "db:status:prod": "DOTENV_CONFIG_PATH=.env.production prisma migrate status",
+
+    "db:reset:local": "DOTENV_CONFIG_PATH=.env.local prisma migrate reset",
+
+    "db:studio": "DOTENV_CONFIG_PATH=.env.local prisma studio",
+
+    "supabase:start": "supabase start",
+    "supabase:stop": "supabase stop",
+    "supabase:status": "supabase status"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.0",
@@ -32,6 +64,7 @@
     "@types/node": "^22.19.1",
     "@types/pg": "^8.15.5",
     "prisma": "^7.10.1",
+    "supabase": "3.6.0",
     "typescript": "^6.0.0"
   }
 }

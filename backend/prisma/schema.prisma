@@ -7,3 +7,65 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+
+model News {
+  id             String    @id @default(uuid())
+  title          String
+  slug           String    @unique
+  excerpt        String?
+  author         String[]  @default([])
+  date           DateTime  @default(now())
+  body           Json
+  coverImageUrl  String?   @map("cover_image_url")
+  status         String    @default("draft") // draft | published | unpublished
+  publishedAt    DateTime? @map("published_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, publishedAt(sort: Desc)])
+  @@map("news")
+}
+
+model Project {
+  id             String    @id @default(uuid())
+  title          String
+  slug           String    @unique
+  excerpt        String?
+  author         String[]  @default([])
+  date           DateTime  @default(now())
+  body           Json
+  progress       Int       @default(0)
+  refprojects    String[]  @default([])
+  coverImageUrl  String?   @map("cover_image_url")
+  status         String    @default("draft")
+  publishedAt    DateTime? @map("published_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, publishedAt(sort: Desc)])
+  @@map("projects")
+}
+
+model DataRequest {
+  id          String    @id @default(uuid())
+  type        String    // access | rectification | deletion
+  status      String    @default("pending")
+  description String?
+  response    String?
+  dueAt       DateTime? @map("due_at")
+  resolvedAt  DateTime? @map("resolved_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@map("data_requests")
+}
+
+model Consent {
+  id            String   @id @default(uuid())
+  userId        String   @map("user_id")
+  policyVersion String   @map("policy_version")
+  acceptedAt    DateTime @default(now()) @map("accepted_at")
+  ip            String?
+
+  @@map("consents")
+}
