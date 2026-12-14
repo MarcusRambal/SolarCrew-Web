@@ -9,36 +9,36 @@
     "build:prod": "pnpm db:generate:prod && nest build",
 
     "dev": "pnpm dev:local",
-    "dev:local": "DOTENV_CONFIG_PATH=.env.local pnpm db:generate && DOTENV_CONFIG_PATH=.env.local nest start --watch",
+    "dev:local": "cross-env DOTENV_CONFIG_PATH=.env.local pnpm db:generate && cross-env DOTENV_CONFIG_PATH=.env.local nest start --watch",
 
     "start": "node dist/main.js",
-    "start:local": "DOTENV_CONFIG_PATH=.env.local node dist/main.js",
-    "start:staging": "DOTENV_CONFIG_PATH=.env.staging node dist/main.js",
-    "start:prod": "DOTENV_CONFIG_PATH=.env.production node dist/main.js",
+    "start:local": "cross-env DOTENV_CONFIG_PATH=.env.local node dist/main.js",
+    "start:staging": "cross-env DOTENV_CONFIG_PATH=.env.staging node dist/main.js",
+    "start:prod": "cross-env DOTENV_CONFIG_PATH=.env.production node dist/main.js",
 
     "db:generate": "pnpm db:generate:local",
-    "db:generate:local": "DOTENV_CONFIG_PATH=.env.local prisma generate",
-    "db:generate:staging": "DOTENV_CONFIG_PATH=.env.staging prisma generate",
-    "db:generate:prod": "DOTENV_CONFIG_PATH=.env.production prisma generate",
+    "db:generate:local": "cross-env DOTENV_CONFIG_PATH=.env.local prisma generate",
+    "db:generate:staging": "cross-env DOTENV_CONFIG_PATH=.env.staging prisma generate",
+    "db:generate:prod": "cross-env DOTENV_CONFIG_PATH=.env.production prisma generate",
 
     "db:migrate": "pnpm db:migrate:local",
-    "db:migrate:local": "DOTENV_CONFIG_PATH=.env.local prisma migrate dev",
-    "db:migrate:staging": "DOTENV_CONFIG_PATH=.env.staging prisma migrate deploy",
-    "db:migrate:prod": "DOTENV_CONFIG_PATH=.env.production prisma migrate deploy",
+    "db:migrate:local": "cross-env DOTENV_CONFIG_PATH=.env.local prisma migrate dev",
+    "db:migrate:staging": "cross-env DOTENV_CONFIG_PATH=.env.staging prisma migrate deploy",
+    "db:migrate:prod": "cross-env DOTENV_CONFIG_PATH=.env.production prisma migrate deploy",
 
     "db:deploy": "pnpm db:deploy:local",
-    "db:deploy:local": "DOTENV_CONFIG_PATH=.env.local prisma migrate deploy",
-    "db:deploy:staging": "DOTENV_CONFIG_PATH=.env.staging prisma migrate deploy",
-    "db:deploy:prod": "DOTENV_CONFIG_PATH=.env.production prisma migrate deploy",
+    "db:deploy:local": "cross-env DOTENV_CONFIG_PATH=.env.local prisma migrate deploy",
+    "db:deploy:staging": "cross-env DOTENV_CONFIG_PATH=.env.staging prisma migrate deploy",
+    "db:deploy:prod": "cross-env DOTENV_CONFIG_PATH=.env.production prisma migrate deploy",
 
     "db:status": "pnpm db:status:local",
-    "db:status:local": "DOTENV_CONFIG_PATH=.env.local prisma migrate status",
-    "db:status:staging": "DOTENV_CONFIG_PATH=.env.staging prisma migrate status",
-    "db:status:prod": "DOTENV_CONFIG_PATH=.env.production prisma migrate status",
+    "db:status:local": "cross-env DOTENV_CONFIG_PATH=.env.local prisma migrate status",
+    "db:status:staging": "cross-env DOTENV_CONFIG_PATH=.env.staging prisma migrate status",
+    "db:status:prod": "cross-env DOTENV_CONFIG_PATH=.env.production prisma migrate status",
 
-    "db:reset:local": "DOTENV_CONFIG_PATH=.env.local prisma migrate reset",
+    "db:reset:local": "cross-env DOTENV_CONFIG_PATH=.env.local prisma migrate reset",
 
-    "db:studio": "DOTENV_CONFIG_PATH=.env.local prisma studio",
+    "db:studio": "cross-env DOTENV_CONFIG_PATH=.env.local prisma studio",
 
     "supabase:start": "supabase start",
     "supabase:stop": "supabase stop",
@@ -63,6 +63,7 @@
     "@types/express": "^5.0.3",
     "@types/node": "^22.19.1",
     "@types/pg": "^8.15.5",
+    "cross-env": "^7.0.3",
     "prisma": "^7.10.1",
     "supabase": "3.6.0",
     "typescript": "^6.0.0"

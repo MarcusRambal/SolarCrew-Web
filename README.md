@@ -29,7 +29,7 @@ Esto instala NestJS, Prisma, Supabase CLI y el resto de dependencias.
 ## 2. Crear el `.env.local`
 
 ```bash
-cp .env.local
+cp .env.local.example .env.local
 ```
 
 ---
