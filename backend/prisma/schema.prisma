@@ -6,6 +6,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  schemas  = ["public"]
 }
 
 
@@ -25,6 +26,7 @@ model News {
 
   @@index([status, publishedAt(sort: Desc)])
   @@map("news")
+  @@schema("public")
 }
 
 model Project {
@@ -45,6 +47,7 @@ model Project {
 
   @@index([status, publishedAt(sort: Desc)])
   @@map("projects")
+  @@schema("public")
 }
 
 model DataRequest {
@@ -58,6 +61,7 @@ model DataRequest {
   createdAt   DateTime  @default(now()) @map("created_at")
 
   @@map("data_requests")
+  @@schema("public")
 }
 
 model Consent {
@@ -68,4 +72,22 @@ model Consent {
   ip            String?
 
   @@map("consents")
+  @@schema("public")
+}
+
+model AdminEmail {
+  email     String   @id
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("admin_emails")
+  @@schema("public")
+}
+
+model PasswordFailedAttempt {
+  email          String   @id
+  failedAttempts Int     @default(0) @map("failed_attempts")
+  lastFailedAt   DateTime @default(now()) @map("last_failed_at")
+
+  @@map("password_failed_verification_attempts")
+  @@schema("public")
 }
