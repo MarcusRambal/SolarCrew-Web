@@ -239,4 +239,20 @@ export class SupabaseAuthRepository {
       refreshToken: data.session.refresh_token, 
     };
   }
+
+  async logout(accessToken: string, refreshToken: string, scope: 'local' | 'global' = 'local'): Promise<{ success: true }> {
+  const client = await this.createUserClient(accessToken, refreshToken);
+
+  const { error } = await client.auth.signOut({ scope });
+
+  if (error) {
+    // Si el token ya estaba revocado o expirado, no es un error crítico
+    // pero lo reportamos para que el frontend sepa
+    throw new UnauthorizedException('No se pudo cerrar la sesión');
+  }
+
+  return { success: true };
+}
+
+
 }

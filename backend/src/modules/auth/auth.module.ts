@@ -7,6 +7,7 @@ import { EnrollTotpUseCase } from './application/enrollTotp.user-case';
 import { VerifyTotpEnrollmentUseCase } from './application/verifyTotpEnrollment.use-case';
 import {VerifyMfaLoginUseCase } from './application/verify-mfa-login.use-case'
 import { RefreshSessionUseCase } from './application/refreshSession.use-case';
+import { LogoutUseCase } from './application/logout.use-case';
 
 
 @Module({
@@ -18,6 +19,7 @@ import { RefreshSessionUseCase } from './application/refreshSession.use-case';
     VerifyTotpEnrollmentUseCase,
     VerifyMfaLoginUseCase,
     RefreshSessionUseCase,
+    LogoutUseCase
   ],
   exports: [],
 })
