@@ -42,7 +42,8 @@
 
     "supabase:start": "supabase start",
     "supabase:stop": "supabase stop",
-    "supabase:status": "supabase status"
+    "supabase:status": "supabase status",
+    "seed:local": "cross-env DOTENV_CONFIG_PATH=.env.local tsx supabase/scripts/seed.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.0",
@@ -69,6 +70,7 @@
     "cross-env": "^7.0.3",
     "prisma": "^7.10.1",
     "supabase": "3.6.0",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.0"
   }
 }

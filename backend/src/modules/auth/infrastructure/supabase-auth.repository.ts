@@ -1,5 +1,13 @@
 // src/modules/auth/infrastructure/supabase-auth.repository.ts
-import { HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { SupabaseClient } from '@supabase/supabase-js';
 import { SupabaseService } from '../../../supabase/supabase.service';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { LoginDto } from '../domain/login.dto';
@@ -16,6 +24,21 @@ export class SupabaseAuthRepository {
     private readonly supabase: SupabaseService,
     private readonly prisma: PrismaService
   ) {}
+
+  private async createUserClient(accessToken: string, refreshToken: string) {
+    const client = this.supabase.createAnonClient();
+
+    const { error } = await client.auth.setSession({
+      access_token: accessToken,
+      refresh_token: refreshToken,
+    });
+
+    if (error) {
+      throw new UnauthorizedException('Sesión inválida o expirada');
+    }
+
+    return client;
+  }
 
   async login(dto: LoginDto): Promise<AuthResponse> {
     const email = dto.email.trim().toLowerCase();
@@ -88,6 +111,132 @@ export class SupabaseAuthRepository {
       accessToken: data.session.access_token,
       refreshToken: data.session.refresh_token,
       redirectTo,
+    };
+  }
+
+  async enrollTotp(accessToken: string, refreshToken: string) {
+     const client = await this.createUserClient(accessToken, refreshToken);
+
+     const { data, error } = await client.auth.mfa.enroll({
+      factorType: 'totp',
+      friendlyName: 'SolarCrew Admin',
+     });
+
+     if(error){
+      if (error.code === 'insufficient_aal') {
+        throw new ForbiddenException(
+          'Ya existe un factor MFA. Verifícalo primero con /auth/mfa/verify; para añadir otro factor, usa la sesión AAL2 devuelta.',
+        );
+      }
+      throw new BadRequestException('No se pudo iniciar la inscripcion TOTP');
+     }
+
+     return {
+        factorId: data.id,
+        qrcode: data.totp.qr_code,
+        secret: data.totp.secret
+     };
+  }
+
+  async verifyTotpEnrollment(accessToken: string, refreshToken: string,factorId: string, code: string) {
+    
+    const client = await this.createUserClient(accessToken, refreshToken);
+
+    const { data, error } = await client.auth.mfa.challengeAndVerify({
+      factorId,
+      code,
+    });
+
+    if (error) {
+      throw new BadRequestException('Código inválido');
+    }
+
+    return { verified: true, aal: data };
+  }
+
+  async verifyMfaLogin(accessToken: string, refreshToken: string, code: string): Promise<AuthResponse> {
+    const client = await this.createUserClient(accessToken, refreshToken);
+
+    // Obtener el factor TOTP verificado automáticamente
+    const { data: factors, error: factorsError } = await client.auth.mfa.listFactors();
+
+    if (factorsError || !factors) {
+      throw new BadRequestException('No se pudieron obtener los factores MFA');
+    }
+
+    const totpFactor = factors.totp?.find((f) => f.status === 'verified');
+
+    if (!totpFactor) {
+      throw new BadRequestException('No hay factor TOTP verificado');
+    }
+
+    const { data, error } = await client.auth.mfa.challengeAndVerify({
+      factorId: totpFactor.id,
+      code,
+    });
+
+    if (error || !data) {
+      // Registrar intento fallido (AUTH-1.4)
+      await this.registerFailedMfaAttempt(client);
+      throw new UnauthorizedException('Código inválido');
+    }
+
+    // Limpiar intentos fallidos si el código fue correcto
+    await this.clearFailedAttempts(client);
+
+    return {
+      accessToken: data.access_token,
+      refreshToken: data.refresh_token,
+      redirectTo: '/admin',
+    };
+  }
+
+    private async registerFailedMfaAttempt(client: SupabaseClient): Promise<void> {
+    const { data: userData } = await client.auth.getUser();
+    const email = userData.user?.email?.trim().toLowerCase();
+    if (!email) return;
+
+    const attempt = await this.prisma.passwordFailedAttempt.findUnique({
+      where: { email },
+    });
+
+    const now = Date.now();
+    const isRecentAttempt =
+      attempt !== null && now - attempt.lastFailedAt.getTime() < FAILURE_RESET_AFTER_MS;
+
+    await this.prisma.passwordFailedAttempt.upsert({
+      where: { email },
+      update: {
+        failedAttempts: isRecentAttempt ? { increment: 1 } : 1,
+        lastFailedAt: new Date(),
+      },
+      create: { email, failedAttempts: 1, lastFailedAt: new Date() },
+    });
+  }
+
+  private async clearFailedAttempts(client: SupabaseClient): Promise<void> {
+    const { data: userData } = await client.auth.getUser();
+    const email = userData.user?.email?.trim().toLowerCase();
+    if (!email) return;
+
+    await this.prisma.passwordFailedAttempt.deleteMany({ where: { email } });
+  }
+
+
+  async refreshSession(refreshToken: string): Promise<{ accessToken: string; refreshToken: string }> {
+    const client = this.supabase.createAnonClient();
+
+    const { data, error } = await client.auth.refreshSession({
+      refresh_token: refreshToken,
+    });
+
+    if (error || !data.session) {
+      throw new UnauthorizedException('Sesión expirada');
+    }
+
+    return {
+      accessToken: data.session.access_token,
+      refreshToken: data.session.refresh_token, 
     };
   }
 }
