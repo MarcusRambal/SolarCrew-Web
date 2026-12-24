@@ -8,27 +8,49 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiForbiddenResponse, ApiHeader } from '@nestjs/swagger';
+import { getSessionTokens } from './session-tokens.helper';
 import { EnrollTotpUseCase } from '../application/enrollTotp.user-case';
 import { VerifyTotpEnrollmentUseCase } from '../application/verifyTotpEnrollment.use-case';
 import { RefreshSessionUseCase } from '../application/refreshSession.use-case';
 import { VerifyTotpDto } from '../domain/verify-totp.dto';
 import { RefreshSessionDto } from '../domain/refresh-session.dto';
 import { LoginDto } from '../domain/login.dto';
-import { VerifyMfaLoginDto } from '../domain/verify-mfa-login.dto'
+import { VerifyMfaLoginDto } from '../domain/verify-mfa-login.dto';
 import { LoginUseCase } from '../application/login.use-case';
-import {VerifyMfaLoginUseCase } from '../application/verify-mfa-login.use-case'
+import { VerifyMfaLoginUseCase } from '../application/verify-mfa-login.use-case';
+import { LogoutUseCase } from '../application/logout.use-case';
+import { LogoutDto } from '../domain/logout.dto';
+
 
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly loginUseCase: LoginUseCase, 
-    private readonly refreshSessionUseCase:RefreshSessionUseCase ) {}
+    private readonly refreshSessionUseCase:RefreshSessionUseCase,
+    private readonly logoutUseCase:LogoutUseCase) {}
 
   @Post('login')
   @HttpCode(200)
   async login(@Body() dto: LoginDto) {
     return this.loginUseCase.execute(dto);
   }
+
+  @Post('logout')
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @ApiHeader({
+    name: 'x-refresh-token',
+    description: 'Refresh token retornado por /login/verify',
+    required: true,
+  })
+  async logout(
+  @Headers('authorization') auth: string | undefined,
+  @Headers('x-refresh-token') refresh: string | undefined,
+  @Body() dto: LogoutDto,
+  ) {
+    const { accessToken, refreshToken } = getSessionTokens(auth, refresh);
+  return this.logoutUseCase.execute(accessToken, refreshToken, dto.scope ?? 'local');
+}
 
   @Post('refresh')
   @HttpCode(200)
@@ -45,17 +67,6 @@ export class AuthMfaController {
     private readonly verifyMfaLogin: VerifyMfaLoginUseCase,
   ) {}
 
-  private getSessionTokens(auth?: string, refresh?: string) {
-    const accessToken = auth?.match(/^Bearer\s+(\S+)$/i)?.[1];
-    if (!accessToken || !refresh?.trim()) {
-      throw new UnauthorizedException(
-        'Se requieren Authorization: Bearer <access-token> y x-refresh-token',
-      );
-    }
-
-    return { accessToken, refreshToken: refresh.trim() };
-  }
-
   @Post('enroll')
   @ApiBearerAuth()
   @ApiHeader({
@@ -70,7 +81,7 @@ export class AuthMfaController {
     @Headers('authorization') auth: string | undefined,
     @Headers('x-refresh-token') refresh: string | undefined,
   ) {
-    const { accessToken, refreshToken } = this.getSessionTokens(auth, refresh);
+    const { accessToken, refreshToken } = getSessionTokens(auth, refresh);
     return this.enrollTotp.execute(accessToken, refreshToken);
   }
 
@@ -86,7 +97,7 @@ export class AuthMfaController {
     @Headers('x-refresh-token') refresh: string | undefined,
     @Body() dto: VerifyTotpDto,
   ) {
-    const { accessToken, refreshToken } = this.getSessionTokens(auth, refresh);
+    const { accessToken, refreshToken } = getSessionTokens(auth, refresh);
     return this.verifyTotp.execute(accessToken, refreshToken, dto.factorId, dto.code);
   }
 
@@ -103,7 +114,7 @@ export class AuthMfaController {
     @Headers('x-refresh-token') refresh: string | undefined,
     @Body() dto: VerifyMfaLoginDto,
   ) {
-    const { accessToken, refreshToken } = this.getSessionTokens(auth, refresh);
+    const { accessToken, refreshToken } = getSessionTokens(auth, refresh);
     return this.verifyMfaLogin.execute(accessToken, refreshToken, dto.code);
   }
 }
